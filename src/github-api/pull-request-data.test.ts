@@ -1,6 +1,9 @@
 import {assert} from '@augment-vir/assert';
 import {shellQuote} from '@augment-vir/common';
 import {describe, it, itCases} from '@augment-vir/test';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {loadTestCwd} from '../test-cwd.mock.js';
 import {createPullRequestListCommand, listPullRequests} from './pull-request-data.js';
 
@@ -32,6 +35,21 @@ describe(createPullRequestListCommand.name, () => {
 });
 
 describe(listPullRequests.name, () => {
+    it("includes gh's own error in the thrown error", async () => {
+        const nonRepoDir = await mkdtemp(join(tmpdir(), 'git-vir-no-repo-'));
+
+        try {
+            await assert.throws(() => listPullRequests(nonRepoDir, []), {
+                matchMessage: /^Failed to list PRs from GitHub: .*not a git repository/,
+            });
+        } finally {
+            await rm(nonRepoDir, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
     it('gets pull requests', async () => {
         const testCwd = await loadTestCwd();
         const output = await listPullRequests(testCwd || process.cwd(), []);

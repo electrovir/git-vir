@@ -29,6 +29,14 @@ const pullRequestArrayShape = defineShape([pullRequestShape]);
 
 const githubJsonPropertiesToList = Object.keys(pullRequestShape.default);
 
+/** The `gh` CLI's own error output, so thrown errors say why it failed (auth, rate limit, etc.). */
+function describeGhFailure({
+    stderr,
+    exitCode,
+}: Readonly<{stderr: string; exitCode: number | undefined}>): string {
+    return stderr.trim() || `gh exited with code ${exitCode ?? 'unknown'}`;
+}
+
 /** Finds a pull request on GitHub by its PR name. If no PR is found, an error is thrown. */
 export async function getPullRequestByNumber(
     cwd: string,
@@ -41,8 +49,9 @@ export async function getPullRequestByNumber(
         },
     );
     if (commandResult.error) {
-        console.error(commandResult.stderr);
-        throw new Error(`Failed to find PR '${prNumber}' from GitHub.`);
+        throw new Error(
+            `Failed to find PR '${prNumber}' from GitHub: ${describeGhFailure(commandResult)}`,
+        );
     }
 
     return parseJsonWithShape(commandResult.stdout, pullRequestShape);
@@ -75,8 +84,7 @@ export async function listPullRequests(
         cwd,
     });
     if (commandResult.error) {
-        console.error(commandResult.stderr);
-        throw new Error('Failed to list PRs from GitHub.');
+        throw new Error(`Failed to list PRs from GitHub: ${describeGhFailure(commandResult)}`);
     }
 
     const pullRequests = parseJsonWithShape(commandResult.stdout, pullRequestArrayShape);
