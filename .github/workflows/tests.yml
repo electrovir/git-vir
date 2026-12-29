@@ -5,6 +5,10 @@ on:
         branches:
             - '**'
 
+permissions:
+    contents: read
+    pull-requests: read
+
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
@@ -30,6 +34,9 @@ jobs:
             # format package.json is to account for the above `npm i npm` command
             - name: run test
               shell: bash
+              # the GitHub CLI refuses to run in Actions without a token
+              env:
+                  GH_TOKEN: ${{ github.token }}
               run: |
                   npm ci
                   npm run format package.json
