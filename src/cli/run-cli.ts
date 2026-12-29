@@ -19,7 +19,14 @@ export type CliInput = {
 
 /** Runs the git-vir CLI. */
 export async function runCli({command, cwd, remoteName, otherArgs}: CliInput) {
-    const git = simpleGit(cwd);
+    const git = simpleGit(cwd, {
+        /** Simple-git 4 strips these from git's environment, which hides the user's git setup. */
+        allowEnvironment: Object.keys(process.env),
+        unsafe: {
+            /** Otherwise simple-git 4 makes git, and every hook it runs, reject abbreviated options. */
+            allowAbbreviatedOptions: true,
+        },
+    });
     const commandFunction = gitVirCommandFunctionMap[command];
 
     const commandInputs: CommandInputs = {
