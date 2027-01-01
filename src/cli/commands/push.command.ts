@@ -1,7 +1,10 @@
 import {log} from '@augment-vir/common';
 import {checkout, forcePush} from '../../git/branch.js';
 import {getCurrentBranchPullRequest} from '../../github-api/pull-request-data.js';
-import {updateStackedPullRequest} from '../../github-api/pull-request-updates.js';
+import {
+    listStackedPullRequests,
+    updateStackedPullRequest,
+} from '../../github-api/pull-request-updates.js';
 import {type CommandInputs} from '../command-inputs.js';
 
 /** Perform the git-vir push command. */
@@ -15,6 +18,13 @@ export async function pushCommand({cwd, git, remoteName}: CommandInputs): Promis
         await forcePush(git);
         return;
     }
+    const stackedPullRequests = await listStackedPullRequests({
+        cwd,
+        git,
+        remoteName,
+        branchName: currentPullRequest.headRefName,
+    });
+
     log.faint('Pushing current branch...');
     await forcePush(git);
 
@@ -22,9 +32,9 @@ export async function pushCommand({cwd, git, remoteName}: CommandInputs): Promis
     log.mutate('Do not run any git commands or modify any files.');
 
     await updateStackedPullRequest({
-        cwd,
         git,
         parentPullRequest: currentPullRequest,
+        stackedPullRequests,
         remoteName,
         isPostMerge: false,
     });

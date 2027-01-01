@@ -2,6 +2,7 @@ import {log} from '@augment-vir/common';
 import {checkout} from '../../git/branch.js';
 import {getCurrentBranchPullRequest} from '../../github-api/pull-request-data.js';
 import {
+    listStackedPullRequests,
     mergeCurrentPullRequest,
     updateStackedPullRequest,
 } from '../../github-api/pull-request-updates.js';
@@ -22,6 +23,13 @@ export async function mergeCommand({
         );
     }
 
+    const stackedPullRequests = await listStackedPullRequests({
+        cwd,
+        git,
+        remoteName,
+        branchName: currentPullRequest.headRefName,
+    });
+
     log.faint(`Merging PR #${currentPullRequest.number}...`);
     await mergeCurrentPullRequest({
         cwd,
@@ -33,9 +41,9 @@ export async function mergeCommand({
     log.mutate('Do not run any git commands or modify any files.');
 
     await updateStackedPullRequest({
-        cwd,
         git,
         parentPullRequest: currentPullRequest,
+        stackedPullRequests,
         remoteName,
         isPostMerge: true,
     });

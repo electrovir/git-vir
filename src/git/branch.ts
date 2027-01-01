@@ -83,7 +83,6 @@ export async function doesBranchExistLocally(git: SimpleGit, branchName: string)
     const output = (
         await git.raw([
             'show-ref',
-            '--quiet',
             `refs/heads/${branchName}`,
         ])
     ).trim();
