@@ -8,7 +8,7 @@ import {loadTestCwd} from '../test-cwd.mock.js';
 import {createPullRequestListCommand, listPullRequests} from './pull-request-data.js';
 
 const baseCommand =
-    'gh pr list --state open --limit 1000 --json baseRefName,headRefName,id,title,isDraft,number,headRefOid,state,url';
+    'gh pr list --state open --limit 1000 --json baseRefName,headRefName,id,title,isDraft,isCrossRepository,number,headRefOid,state,url';
 
 describe(createPullRequestListCommand.name, () => {
     itCases(createPullRequestListCommand, [

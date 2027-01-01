@@ -14,6 +14,8 @@ export const pullRequestShape = defineShape({
     id: '',
     title: '',
     isDraft: false,
+    /** True when the pull request's head branch lives in a fork rather than in this repo. */
+    isCrossRepository: false,
     /** Issue / pull request number. */
     number: 0,
     /** SHA of the HEAD commit of the pull request. */
@@ -72,7 +74,8 @@ export function createPullRequestListCommand(filterArgs: ReadonlyArray<string> =
 }
 
 /**
- * Get open pull requests from GitHub from the cwd's git repo. Filter args must already be shell
+ * Get open pull requests from GitHub from the cwd's git repo, excluding pull requests from forks
+ * (their head branch names are not branches in this repo). Filter args must already be shell
  * quoted.
  */
 export async function listPullRequests(
@@ -96,7 +99,7 @@ export async function listPullRequests(
         );
     }
 
-    return pullRequests;
+    return pullRequests.filter((pullRequest) => !pullRequest.isCrossRepository);
 }
 
 /** Gets a currently open pull request from GitHub that is using the current git branch. */
@@ -111,7 +114,6 @@ export async function getCurrentBranchPullRequest(cwd: string, git: Readonly<Sim
         `--head ${shellQuote(currentBranchName)}`,
     ]);
 
-    /** `--head` is not repo scoped: a fork's PR can use the same branch name. */
     const currentPullRequest: Readonly<PullRequest> | undefined = branchPullRequests.find(
         (pullRequest) => pullRequest.headRefName === currentBranchName,
     );
